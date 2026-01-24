@@ -1,6 +1,5 @@
+import { createJobPosting, getAllJobPostings } from '@/lib/store';
 import { NextRequest, NextResponse } from 'next/server';
-import { getAllJobPostings, createJobPosting } from '@/lib/store';
-import { JobPosting } from '@/types/job';
 
 export async function GET() {
   try {
@@ -17,16 +16,16 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { title, requirements, team } = body;
+    const { title, requirements, team, employmentType, location } = body;
 
-    if (!title || !requirements || !team) {
+    if (!title || !requirements || !team || !employmentType || !location) {
       return NextResponse.json(
-        { error: 'Missing required fields: title, requirements, team' },
+        { error: 'Missing required fields: title, requirements, team, employmentType, location' },
         { status: 400 }
       );
     }
 
-    const newJob = createJobPosting(title, requirements, team);
+    const newJob = createJobPosting(title, requirements, team, employmentType, location);
     return NextResponse.json(newJob, { status: 201 });
   } catch (error) {
     return NextResponse.json(

@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
 import { JobPosting, JobStatus } from '@/types/job';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 export default function HRDashboard() {
   const [jobs, setJobs] = useState<JobPosting[]>([]);
@@ -12,6 +12,8 @@ export default function HRDashboard() {
     title: '',
     requirements: '',
     team: '',
+    employmentType: 'full-time' as const,
+    location: '',
   });
 
   useEffect(() => {
@@ -44,7 +46,7 @@ export default function HRDashboard() {
       if (response.ok) {
         const newJob = await response.json();
         setJobs([...jobs, newJob]);
-        setFormData({ title: '', requirements: '', team: '' });
+        setFormData({ title: '', requirements: '', team: '', employmentType: 'full-time', location: '' });
         setShowForm(false);
       } else {
         const error = await response.json();
@@ -105,6 +107,9 @@ export default function HRDashboard() {
           <Link href="/applicant" className="nav-link">
             View Jobs
           </Link>
+          <Link href="/requisition-status" className="nav-link">
+            Requisition Status
+          </Link>
         </nav>
       </header>
       <div className="container">
@@ -145,6 +150,31 @@ export default function HRDashboard() {
                 />
               </div>
               <div className="form-group">
+                <label className="form-label">Employment Type</label>
+                <select
+                  className="form-input"
+                  value={formData.employmentType}
+                  onChange={(e) => setFormData({ ...formData, employmentType: e.target.value as any })}
+                  required
+                >
+                  <option value="full-time">Full-Time</option>
+                  <option value="part-time">Part-Time</option>
+                  <option value="contract">Contract</option>
+                  <option value="internship">Internship</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label className="form-label">Location</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  value={formData.location}
+                  onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                  required
+                  placeholder="e.g., San Francisco, CA"
+                />
+              </div>
+              <div className="form-group">
                 <label className="form-label">Requirements</label>
                 <textarea
                   className="form-textarea"
@@ -178,6 +208,12 @@ export default function HRDashboard() {
                   <div className="job-meta">
                     <span>
                       <strong>Team:</strong> {job.team}
+                    </span>
+                    <span>
+                      <strong>Employment Type:</strong> {job.employmentType.replace('-', ' ').split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
+                    </span>
+                    <span>
+                      <strong>Location:</strong> {job.location}
                     </span>
                     <span className={`job-status ${getStatusClass(job.status)}`}>
                       {job.status.toUpperCase()}
