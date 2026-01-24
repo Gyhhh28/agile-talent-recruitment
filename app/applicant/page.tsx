@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
 import { JobPosting } from '@/types/job';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 
 export default function ApplicantView() {
   const [jobs, setJobs] = useState<JobPosting[]>([]);
@@ -44,6 +44,9 @@ export default function ApplicantView() {
           <Link href="/applicant" className="nav-link active">
             View Jobs
           </Link>
+          <Link href="/requisition-status" className="nav-link">
+            Requisition Status
+          </Link>
         </nav>
       </header>
       <div className="container">
@@ -63,6 +66,12 @@ export default function ApplicantView() {
                 <div className="job-meta">
                   <span>
                     <strong>Team:</strong> {job.team}
+                  </span>
+                  <span>
+                    <strong>Employment Type:</strong> {job.employmentType.replace('-', ' ').split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
+                  </span>
+                  <span>
+                    <strong>Location:</strong> {job.location}
                   </span>
                   <span className={`job-status ${getStatusClass(job.status)}`}>
                     {job.status.toUpperCase()}
