@@ -1,9 +1,25 @@
-import { createJobPosting, getAllJobPostings } from '@/lib/store';
+import { createJobPosting, getAllJobPostings, filterJobPostings } from '@/lib/store';
 import { NextRequest, NextResponse } from 'next/server';
+import { JobStatus } from '@/types/job';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const jobs = getAllJobPostings();
+    const searchParams = request.nextUrl.searchParams;
+    const role = searchParams.get('role') || undefined;
+    const stage = searchParams.get('stage') || undefined;
+    const keywords = searchParams.get('keywords') || undefined;
+
+    let jobs = getAllJobPostings();
+
+    // Apply filters if provided
+    if (role || stage || keywords) {
+      jobs = filterJobPostings(jobs, {
+        role,
+        stage: stage as JobStatus | 'all' | undefined,
+        keywords,
+      });
+    }
+
     return NextResponse.json(jobs);
   } catch (error) {
     return NextResponse.json(

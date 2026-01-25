@@ -15,14 +15,29 @@ export default function HRDashboard() {
     employmentType: 'full-time' as const,
     location: '',
   });
+  const [filters, setFilters] = useState({
+    role: '',
+    stage: 'all' as JobStatus | 'all',
+    keywords: '',
+  });
 
   useEffect(() => {
     fetchJobs();
   }, []);
 
+  useEffect(() => {
+    fetchJobs();
+  }, [filters]);
+
   const fetchJobs = async () => {
     try {
-      const response = await fetch('/api/jobs');
+      const params = new URLSearchParams();
+      if (filters.role) params.append('role', filters.role);
+      if (filters.stage && filters.stage !== 'all') params.append('stage', filters.stage);
+      if (filters.keywords) params.append('keywords', filters.keywords);
+
+      const url = `/api/jobs${params.toString() ? '?' + params.toString() : ''}`;
+      const response = await fetch(url);
       const data = await response.json();
       setJobs(data);
     } catch (error) {
@@ -191,8 +206,57 @@ export default function HRDashboard() {
           </div>
         )}
 
+        {/* Filters */}
+        <div style={{ marginTop: '2rem', marginBottom: '2rem' }}>
+          <h2 style={{ marginBottom: '1rem' }}>Filters</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+            <div className="form-group">
+              <label className="form-label">Filter by Role/Team</label>
+              <input
+                type="text"
+                className="form-input"
+                value={filters.role}
+                onChange={(e) => setFilters({ ...filters, role: e.target.value })}
+                placeholder="e.g., Engineering"
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Filter by Stage</label>
+              <select
+                className="form-input"
+                value={filters.stage}
+                onChange={(e) => setFilters({ ...filters, stage: e.target.value as JobStatus | 'all' })}
+              >
+                <option value="all">All</option>
+                <option value="open">Open</option>
+                <option value="filled">Filled</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Search Keywords</label>
+              <input
+                type="text"
+                className="form-input"
+                value={filters.keywords}
+                onChange={(e) => setFilters({ ...filters, keywords: e.target.value })}
+                placeholder="Search in title, requirements, team..."
+              />
+            </div>
+          </div>
+          {(filters.role || filters.stage !== 'all' || filters.keywords) && (
+            <button
+              onClick={() => setFilters({ role: '', stage: 'all', keywords: '' })}
+              className="btn btn-secondary"
+              style={{ marginTop: '0.5rem' }}
+            >
+              Clear Filters
+            </button>
+          )}
+        </div>
+
         <div style={{ marginTop: '2rem' }}>
-          <h2 style={{ marginBottom: '1rem' }}>All Job Postings</h2>
+          <h2 style={{ marginBottom: '1rem' }}>All Job Postings ({jobs.length})</h2>
           {loading ? (
             <p>Loading...</p>
           ) : jobs.length === 0 ? (

@@ -71,3 +71,38 @@ export function updateJobStatus(id: string, status: JobStatus): JobPosting | nul
   job.updatedAt = new Date().toISOString();
   return job;
 }
+
+export function filterJobPostings(
+  jobs: JobPosting[],
+  filters: {
+    role?: string;
+    stage?: JobStatus | 'all';
+    keywords?: string;
+  }
+): JobPosting[] {
+  let filtered = [...jobs];
+
+  // Filter by role (team)
+  if (filters.role && filters.role.trim() !== '') {
+    filtered = filtered.filter(job =>
+      job.team.toLowerCase().includes(filters.role!.toLowerCase())
+    );
+  }
+
+  // Filter by stage (status)
+  if (filters.stage && filters.stage !== 'all') {
+    filtered = filtered.filter(job => job.status === filters.stage);
+  }
+
+  // Filter by keywords (search in title, requirements, team)
+  if (filters.keywords && filters.keywords.trim() !== '') {
+    const keywordLower = filters.keywords.toLowerCase();
+    filtered = filtered.filter(job =>
+      job.title.toLowerCase().includes(keywordLower) ||
+      job.requirements.toLowerCase().includes(keywordLower) ||
+      job.team.toLowerCase().includes(keywordLower)
+    );
+  }
+
+  return filtered;
+}

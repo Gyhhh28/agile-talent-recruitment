@@ -4,10 +4,12 @@ import { JobStatus } from '@/types/job';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> | { id: string } }
 ) {
   try {
-    const job = getJobPostingById(params.id);
+    // Handle both Next.js 14 (Promise) and older versions (direct object)
+    const resolvedParams = params instanceof Promise ? await params : params;
+    const job = getJobPostingById(resolvedParams.id);
     if (!job) {
       return NextResponse.json(
         { error: 'Job posting not found' },
@@ -25,9 +27,11 @@ export async function GET(
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> | { id: string } }
 ) {
   try {
+    // Handle both Next.js 14 (Promise) and older versions (direct object)
+    const resolvedParams = params instanceof Promise ? await params : params;
     const body = await request.json();
     const { status } = body;
 
@@ -38,7 +42,7 @@ export async function PATCH(
       );
     }
 
-    const updatedJob = updateJobStatus(params.id, status as JobStatus);
+    const updatedJob = updateJobStatus(resolvedParams.id, status as JobStatus);
     if (!updatedJob) {
       return NextResponse.json(
         { error: 'Job posting not found' },
@@ -48,6 +52,7 @@ export async function PATCH(
 
     return NextResponse.json(updatedJob);
   } catch (error) {
+    console.error('Error updating job posting:', error);
     return NextResponse.json(
       { error: 'Failed to update job posting' },
       { status: 500 }

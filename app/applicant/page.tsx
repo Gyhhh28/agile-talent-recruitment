@@ -7,18 +7,30 @@ import { useEffect, useState } from 'react';
 export default function ApplicantView() {
   const [jobs, setJobs] = useState<JobPosting[]>([]);
   const [loading, setLoading] = useState(true);
+  const [filters, setFilters] = useState({
+    role: '',
+    keywords: '',
+  });
 
   useEffect(() => {
     fetchJobs();
   }, []);
 
+  useEffect(() => {
+    fetchJobs();
+  }, [filters]);
+
   const fetchJobs = async () => {
     try {
-      const response = await fetch('/api/jobs');
+      const params = new URLSearchParams();
+      params.append('stage', 'open'); // Always filter by open status
+      if (filters.role) params.append('role', filters.role);
+      if (filters.keywords) params.append('keywords', filters.keywords);
+
+      const url = `/api/jobs?${params.toString()}`;
+      const response = await fetch(url);
       const data = await response.json();
-      // Filter to show only open positions
-      const openJobs = data.filter((job: JobPosting) => job.status === 'open');
-      setJobs(openJobs);
+      setJobs(data);
     } catch (error) {
       console.error('Failed to fetch jobs:', error);
     } finally {
@@ -51,15 +63,60 @@ export default function ApplicantView() {
       </header>
       <div className="container">
         <h1 style={{ marginBottom: '2rem' }}>Available Job Postings</h1>
+        
+        {/* Filters */}
+        <div style={{ marginBottom: '2rem' }}>
+          <h2 style={{ marginBottom: '1rem', fontSize: '1.25rem' }}>Filters</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+            <div className="form-group">
+              <label className="form-label">Filter by Role/Team</label>
+              <input
+                type="text"
+                className="form-input"
+                value={filters.role}
+                onChange={(e) => setFilters({ ...filters, role: e.target.value })}
+                placeholder="e.g., Engineering"
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Search Keywords</label>
+              <input
+                type="text"
+                className="form-input"
+                value={filters.keywords}
+                onChange={(e) => setFilters({ ...filters, keywords: e.target.value })}
+                placeholder="Search in title, requirements, team..."
+              />
+            </div>
+          </div>
+          {(filters.role || filters.keywords) && (
+            <button
+              onClick={() => setFilters({ role: '', keywords: '' })}
+              className="btn btn-secondary"
+              style={{ marginTop: '0.5rem' }}
+            >
+              Clear Filters
+            </button>
+          )}
+        </div>
+
         {loading ? (
           <p>Loading...</p>
         ) : jobs.length === 0 ? (
           <div className="empty-state">
-            <h2>No open positions at the moment</h2>
-            <p>Check back later for new opportunities</p>
+            <h2>No open positions found</h2>
+            <p>
+              {filters.role || filters.keywords
+                ? 'Try adjusting your filters or check back later for new opportunities'
+                : 'Check back later for new opportunities'}
+            </p>
           </div>
         ) : (
-          <div className="job-list">
+          <div>
+            <p style={{ marginBottom: '1rem', color: '#666' }}>
+              Found {jobs.length} position{jobs.length !== 1 ? 's' : ''}
+            </p>
+            <div className="job-list">
             {jobs.map((job) => (
               <div key={job.id} className="job-card">
                 <div className="job-title">{job.title}</div>
@@ -87,6 +144,7 @@ export default function ApplicantView() {
                 </div>
               </div>
             ))}
+            </div>
           </div>
         )}
       </div>
