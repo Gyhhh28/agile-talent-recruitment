@@ -59,6 +59,9 @@ export default function ApplicantView() {
           <Link href="/requisition-status" className="nav-link">
             Requisition Status
           </Link>
+          <Link href="/job-board" className="nav-link">
+            Upload Resume
+          </Link>
         </nav>
       </header>
       <div className="container">
@@ -117,33 +120,33 @@ export default function ApplicantView() {
               Found {jobs.length} position{jobs.length !== 1 ? 's' : ''}
             </p>
             <div className="job-list">
-            {jobs.map((job) => (
-              <div key={job.id} className="job-card">
-                <div className="job-title">{job.title}</div>
-                <div className="job-meta">
-                  <span>
-                    <strong>Team:</strong> {job.team}
-                  </span>
-                  <span>
-                    <strong>Employment Type:</strong> {job.employmentType.replace('-', ' ').split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
-                  </span>
-                  <span>
-                    <strong>Location:</strong> {job.location}
-                  </span>
-                  <span className={`job-status ${getStatusClass(job.status)}`}>
-                    {job.status.toUpperCase()}
-                  </span>
-                  <span>
-                    <strong>Posted:</strong>{' '}
-                    {new Date(job.createdAt).toLocaleDateString()}
-                  </span>
+              {jobs.map((job) => (
+                <div key={job.id} className="job-card">
+                  <div className="job-title">{job.title}</div>
+                  <div className="job-meta">
+                    <span>
+                      <strong>Team:</strong> {job.team}
+                    </span>
+                    <span>
+                      <strong>Employment Type:</strong> {job.employmentType.replace('-', ' ').split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
+                    </span>
+                    <span>
+                      <strong>Location:</strong> {job.location}
+                    </span>
+                    <span className={`job-status ${getStatusClass(job.status)}`}>
+                      {job.status.toUpperCase()}
+                    </span>
+                    <span>
+                      <strong>Posted:</strong>{' '}
+                      {new Date(job.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <div className="job-requirements">
+                    <strong>Requirements:</strong>
+                    <p style={{ marginTop: '0.5rem' }}>{job.requirements}</p>
+                  </div>
                 </div>
-                <div className="job-requirements">
-                  <strong>Requirements:</strong>
-                  <p style={{ marginTop: '0.5rem' }}>{job.requirements}</p>
-                </div>
-              </div>
-            ))}
+              ))}
             </div>
           </div>
         )}
