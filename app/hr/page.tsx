@@ -125,8 +125,13 @@ export default function HRDashboard() {
           <Link href="/requisition-status" className="nav-link">
             Requisition Status
           </Link>
+          {/* Added Upload Resume link */}
+          <Link href="/job-board" className="nav-link">
+            Upload Resume
+          </Link>
         </nav>
       </header>
+
       <div className="container">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
           <h1>HR Dashboard</h1>
@@ -256,7 +261,7 @@ export default function HRDashboard() {
         </div>
 
         <div style={{ marginTop: '2rem' }}>
-          <h2 style={{ marginBottom: '1rem' }}>All Job Postings ({jobs.length})</h2>
+          <h2 style={{ marginBottom: '1rem'}}>All Job Postings ({jobs.length})</h2>
           {loading ? (
             <p>Loading...</p>
           ) : jobs.length === 0 ? (
@@ -283,8 +288,7 @@ export default function HRDashboard() {
                       {job.status.toUpperCase()}
                     </span>
                     <span>
-                      <strong>Created:</strong>{' '}
-                      {new Date(job.createdAt).toLocaleDateString()}
+                      <strong>Created:</strong> {new Date(job.createdAt).toLocaleDateString()}
                     </span>
                   </div>
                   <div className="job-requirements">
@@ -292,7 +296,7 @@ export default function HRDashboard() {
                     <p style={{ marginTop: '0.5rem' }}>{job.requirements}</p>
                   </div>
                   {job.status === 'open' && (
-                    <div style={{ marginTop: '1rem' }} className="btn-group">
+                    <div style={{ marginTop: '1rem'}} className="btn-group">
                       <button
                         onClick={() => handleStatusUpdate(job.id, 'filled')}
                         className="btn btn-success"
@@ -308,7 +312,7 @@ export default function HRDashboard() {
                     </div>
                   )}
                   {job.status !== 'open' && (
-                    <div style={{ marginTop: '1rem' }}>
+                    <div style={{ marginTop: '1rem'}}>
                       <button
                         onClick={() => handleStatusUpdate(job.id, 'open')}
                         className="btn btn-secondary"

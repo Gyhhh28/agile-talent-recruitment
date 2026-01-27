@@ -88,6 +88,9 @@ export default function RequisitionStatus() {
           <Link href="/requisition-status" className="nav-link active">
             Requisition Status
           </Link>
+          <Link href="/job-board" className="nav-link">
+            Upload Resume
+          </Link>
         </nav>
       </header>
       <div className="container">
