@@ -24,29 +24,50 @@ export async function GET(
     );
   }
 }
-
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> | { id: string } }
 ) {
   try {
-    // Handle both Next.js 14 (Promise) and older versions (direct object)
     const resolvedParams = params instanceof Promise ? await params : params;
     const body = await request.json();
-    const { status } = body;
 
-    if (!status || !['open', 'filled', 'cancelled'].includes(status)) {
-      return NextResponse.json(
-        { error: 'Invalid status. Must be: open, filled, or cancelled' },
-        { status: 400 }
-      );
-    }
+    const { status, recruiter, manager } = body;
 
-    const updatedJob = updateJobStatus(resolvedParams.id, status as JobStatus);
-    if (!updatedJob) {
+    let updatedJob = getJobPostingById(resolvedParams.id);
+
+    if (updatedJob == null) {
       return NextResponse.json(
         { error: 'Job posting not found' },
         { status: 404 }
+      );
+    }
+
+    // Update status if provided
+    if (status) {
+      if (!['open', 'filled', 'cancelled'].includes(status)) {
+        return NextResponse.json(
+          { error: 'Invalid status. Must be: open, filled, or cancelled' },
+          { status: 400 }
+        );
+      }
+
+      updatedJob = updateJobStatus(resolvedParams.id, status as JobStatus) || updatedJob;
+    }
+
+    // Update recruiter if provided
+    if (recruiter) {
+      updatedJob.recruiter = recruiter;
+    }
+    // Update manager if provided
+    if (manager) {
+      updatedJob.manager = manager;
+    }
+
+    if (!updatedJob) {
+      return NextResponse.json(
+        { error: 'Nothing to update' },
+        { status: 400 }
       );
     }
 
@@ -59,3 +80,5 @@ export async function PATCH(
     );
   }
 }
+
+

@@ -21,6 +21,10 @@ export default function HRDashboard() {
     keywords: '',
   });
 
+  const [editingRecruiterId, setEditingRecruiterId] = useState<string | null>(null);
+  const [recruiterInput, setRecruiterInput] = useState("");
+  const [managerInput, setManagerInput] = useState("");
+
   useEffect(() => {
     fetchJobs();
   }, []);
@@ -93,6 +97,26 @@ export default function HRDashboard() {
     } catch (error) {
       console.error('Failed to update job status:', error);
       alert('Failed to update job status');
+    }
+  };
+  const handleAssignRecruiter = async (jobId: string, recruiter: string, manager: string) => {
+    if (!recruiter && !manager) return;
+
+    try {
+      const res = await fetch(`/api/jobs/${jobId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recruiter, manager }),
+      });
+
+      if (res.ok) {
+        setEditingRecruiterId(null);
+        window.location.reload();
+      } else {
+        console.error("Failed to assign recruiter/manager");
+      }
+    } catch (err) {
+      console.error("Error assigning recruiter/manager:", err);
     }
   };
 
@@ -272,55 +296,139 @@ export default function HRDashboard() {
           ) : (
             <div className="job-list">
               {jobs.map((job) => (
-                <div key={job.id} className="job-card">
-                  <div className="job-title">{job.title}</div>
-                  <div className="job-meta">
-                    <span>
-                      <strong>Team:</strong> {job.team}
-                    </span>
-                    <span>
-                      <strong>Employment Type:</strong> {job.employmentType.replace('-', ' ').split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
-                    </span>
-                    <span>
-                      <strong>Location:</strong> {job.location}
-                    </span>
-                    <span className={`job-status ${getStatusClass(job.status)}`}>
-                      {job.status.toUpperCase()}
-                    </span>
-                    <span>
-                      <strong>Created:</strong> {new Date(job.createdAt).toLocaleDateString()}
-                    </span>
+                <div key={job.id}>
+                  <div className="job-card">
+                    <div className="job-title">{job.title}</div>
+                    <div className="job-meta">
+                      <span>
+                        <strong>Team:</strong> {job.team}
+                      </span>
+                      <span>
+                        <strong>Employment Type:</strong> {job.employmentType.replace('-', ' ').split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
+                      </span>
+                      <span>
+                        <strong>Location:</strong> {job.location}
+                      </span>
+                      <p><strong>Location:</strong> {job.location}</p>
+                      <p><strong>Recruiter:</strong> {job.recruiter || "Not assigned"}</p>
+                      <p><strong>Manager:</strong> {job.manager || "Not assigned"}</p>
+                      <span className={`job-status ${getStatusClass(job.status)}`}>
+                        {job.status.toUpperCase()}
+                      </span>
+                      <span>
+                        <strong>Created:</strong>{' '}
+                        {new Date(job.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <div className="job-requirements">
+                      <strong>Requirements:</strong>
+                      <p style={{ marginTop: '0.5rem' }}>{job.requirements}</p>
+                    </div>
+                    {job.status === 'open' && (
+                      <div style={{ marginTop: '1rem' }} className="btn-group">
+                        <button
+                          onClick={() => handleStatusUpdate(job.id, 'filled')}
+                          className="btn btn-success"
+                        >
+                          Mark as Filled
+                        </button>
+                        <button
+                          onClick={() => handleStatusUpdate(job.id, 'cancelled')}
+                          className="btn btn-danger"
+                        >
+                          Mark as Cancelled
+                        </button>
+                        <button
+                          onClick={() => {
+                            setEditingRecruiterId(job.id);
+                            setRecruiterInput(job.recruiter || "");
+                            setManagerInput(job.manager || "");
+                          }}
+                          className="btn btn-primary"
+                        >
+                          Assign Recruiter/Manager
+                        </button>
+                      </div>
+                    )}
+                    {job.status !== 'open' && (
+                      <div style={{ marginTop: '1rem' }}>
+                        <button
+                          onClick={() => handleStatusUpdate(job.id, 'open')}
+                          className="btn btn-secondary"
+                        >
+                          Reopen Position
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  <div className="job-requirements">
-                    <strong>Requirements:</strong>
-                    <p style={{ marginTop: '0.5rem' }}>{job.requirements}</p>
-                  </div>
-                  {job.status === 'open' && (
-                    <div style={{ marginTop: '1rem'}} className="btn-group">
-                      <button
-                        onClick={() => handleStatusUpdate(job.id, 'filled')}
-                        className="btn btn-success"
-                      >
-                        Mark as Filled
-                      </button>
-                      <button
-                        onClick={() => handleStatusUpdate(job.id, 'cancelled')}
-                        className="btn btn-danger"
-                      >
-                        Mark as Cancelled
-                      </button>
+                  {/* Recruiter assignment card goes here */}
+                  {editingRecruiterId === job.id && (
+                    <div
+                      style={{
+                        marginTop: "1.5rem",
+                        marginBottom: "2rem",
+                        padding: "1.25rem",
+                        background: "#ffffff",
+                        borderRadius: "10px",
+                        border: "1px solid #e0e0e0",
+                        boxShadow: "0 2px 6px rgba(0,0,0,0.05)",
+                        maxWidth: "500px"
+                      }}
+                    >
+                      <h3 style={{ marginBottom: "1rem", fontSize: "1.1rem" }}>
+                        Assign Recruiter/Manager
+                      </h3>
+
+                      <div className="form-group" style={{ marginBottom: "1rem" }}>
+                        <label className="form-label">Recruiter Name</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={recruiterInput}
+                          onChange={(e) => setRecruiterInput(e.target.value)}
+                          placeholder="Enter recruiter name"
+                          style={{
+                            width: "100%",
+                            padding: "0.5rem",
+                            borderRadius: "6px",
+                            border: "1px solid #ccc"
+                          }}
+                        />
+                      </div>
+                      <div className="form-group" style={{ marginBottom: "1rem" }}>
+                        <label className="form-label">Manager Name</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={managerInput}
+                          onChange={(e) => setManagerInput(e.target.value)}
+                          placeholder="Enter manager name"
+                          style={{
+                            width: "100%",
+                            padding: "0.5rem",
+                            borderRadius: "6px",
+                            border: "1px solid #ccc"
+                          }}
+                        />
+                      </div>
+
+                      <div style={{ display: "flex", gap: "0.5rem" }}>
+                        <button
+                          onClick={() => handleAssignRecruiter(job.id, recruiterInput, managerInput)}
+                          className="btn btn-success"
+                        >
+                          Save
+                        </button>
+                        <button
+                          onClick={() => setEditingRecruiterId(null)}
+                          className="btn btn-secondary"
+                        >
+                          Cancel
+                        </button>
+                      </div>
                     </div>
                   )}
-                  {job.status !== 'open' && (
-                    <div style={{ marginTop: '1rem'}}>
-                      <button
-                        onClick={() => handleStatusUpdate(job.id, 'open')}
-                        className="btn btn-secondary"
-                      >
-                        Reopen Position
-                      </button>
-                    </div>
-                  )}
+
                 </div>
               ))}
             </div>
@@ -330,3 +438,5 @@ export default function HRDashboard() {
     </div>
   );
 }
+
+
