@@ -149,8 +149,13 @@ export default function HRDashboard() {
           <Link href="/requisition-status" className="nav-link">
             Requisition Status
           </Link>
+          {/* Added Upload Resume link */}
+          <Link href="/job-board" className="nav-link">
+            Upload Resume
+          </Link>
         </nav>
       </header>
+
       <div className="container">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
           <h1>HR Dashboard</h1>
@@ -280,7 +285,7 @@ export default function HRDashboard() {
         </div>
 
         <div style={{ marginTop: '2rem' }}>
-          <h2 style={{ marginBottom: '1rem' }}>All Job Postings ({jobs.length})</h2>
+          <h2 style={{ marginBottom: '1rem'}}>All Job Postings ({jobs.length})</h2>
           {loading ? (
             <p>Loading...</p>
           ) : jobs.length === 0 ? (
