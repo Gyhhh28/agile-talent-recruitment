@@ -11,4 +11,6 @@ export interface JobPosting {
   status: JobStatus;
   createdAt: string;
   updatedAt: string;
+  recruiter?: string;
+  manager?: string;
 }
