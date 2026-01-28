@@ -7,6 +7,7 @@ A talent recruitment website built with Next.js for managing job postings and ap
 - **HR/Talent Team View**: Create and manage job postings, update requisition status
 - **Applicant View**: Browse all available job postings
 
+
 ## Getting Started
 
 1. Install dependencies:
