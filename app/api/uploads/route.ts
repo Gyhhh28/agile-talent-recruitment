@@ -1,17 +1,12 @@
-// File location: app/api/upload/route.ts
 import { NextRequest, NextResponse } from 'next/server';
+import { writeFile, mkdir } from 'fs/promises';
+import path from 'path';
 
-/**
- * POST /api/upload
- * Handles resume file upload
- * Supports PDF / DOC / DOCX
- */
+const UPLOAD_DIR = path.join(process.cwd(), 'public', 'uploads');
+
 export async function POST(request: NextRequest) {
   try {
-    // Get formData from frontend
     const formData = await request.formData();
-
-    // Retrieve the 'resume' field
     const file = formData.get('resume') as File | null;
 
     if (!file) {
@@ -21,21 +16,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Get file information
-    const filename = file.name;
-    const size = file.size;
+    const ext = path.extname(file.name) || '.pdf';
+    const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
+    const filename = safeName;
 
-    // Read file content as ArrayBuffer (can be saved to DB or cloud storage)
+    await mkdir(UPLOAD_DIR, { recursive: true });
+    const filePath = path.join(UPLOAD_DIR, filename);
     const arrayBuffer = await file.arrayBuffer();
+    await writeFile(filePath, Buffer.from(arrayBuffer));
 
-    // Log file information to console for testing
-    console.log(`Uploaded file: ${filename}, size: ${size} bytes`);
-
-    // Return success message
+    const resumeUrl = `/uploads/${filename}`;
     return NextResponse.json({
       message: 'Resume uploaded successfully',
+      resumeUrl,
       filename,
-      size,
+      size: file.size,
     });
   } catch (error) {
     console.error('Upload failed', error);

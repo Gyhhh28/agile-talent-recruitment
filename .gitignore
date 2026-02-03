@@ -33,3 +33,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# uploaded resumes (keep folder via .gitkeep if desired)
+/public/uploads/*
+!/public/uploads/.gitkeep
+
+# persisted store (dev data)
+/data

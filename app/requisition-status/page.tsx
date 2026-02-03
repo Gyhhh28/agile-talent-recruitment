@@ -1,13 +1,24 @@
 'use client';
 
 import { JobPosting, JobStatus } from '@/types/job';
+import { useAuth } from '@/lib/auth-context';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 export default function RequisitionStatus() {
+  const { role, logout } = useAuth();
+  const router = useRouter();
   const [jobs, setJobs] = useState<JobPosting[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState<JobStatus | 'all'>('all');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && role !== 'hr') {
+      router.replace('/login');
+      return;
+    }
+  }, [role, router]);
 
   useEffect(() => {
     fetchJobs();
@@ -72,25 +83,32 @@ export default function RequisitionStatus() {
     cancelled: jobs.filter(j => j.status === 'cancelled').length,
   };
 
+  if (role !== 'hr') return null;
+
   return (
     <div>
       <header className="header">
         <nav className="nav">
-          <Link href="/" className="nav-link">
+          <Link href="/hr" className="nav-link">
             <h1>Agile Talent Recruitment</h1>
           </Link>
           <Link href="/hr" className="nav-link">
             HR Dashboard
           </Link>
-          <Link href="/applicant" className="nav-link">
-            View Jobs
+          <Link href="/hr/applicants" className="nav-link">
+            Applicants
           </Link>
           <Link href="/requisition-status" className="nav-link active">
             Requisition Status
           </Link>
-          <Link href="/job-board" className="nav-link">
-            Upload Resume
-          </Link>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ marginLeft: 'auto' }}
+            onClick={() => { logout(); router.push('/login'); }}
+          >
+            Logout
+          </button>
         </nav>
       </header>
       <div className="container">

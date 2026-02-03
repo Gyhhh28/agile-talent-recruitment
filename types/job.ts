@@ -14,3 +14,37 @@ export interface JobPosting {
   recruiter?: string;
   manager?: string;
 }
+
+export interface Applicant {
+  id: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+  resumeUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Pipeline stages for an application */
+export type ApplicationStage =
+  | 'applied'
+  | 'qualified'
+  | 'phone_screening'
+  | 'team_interviewing'
+  | 'hiring_manager_interviewing'
+  | 'making_offer'
+  | 'thirty_day_onboarding'
+  | 'onboarded_hired';
+
+/** Whether the applicant is in progress in this stage or done and ready to move */
+export type ApplicationStageStatus = 'in_progress' | 'ready_for_next';
+
+export interface Application {
+  id: string;
+  jobId: string;
+  applicantId: string;
+  appliedAt: string;
+  stage: ApplicationStage;
+  stageStatus: ApplicationStageStatus;
+  updatedAt: string;
+}

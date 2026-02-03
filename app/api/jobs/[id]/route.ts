@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getJobPostingById, updateJobStatus } from '@/lib/store';
+import { getJobPostingById, updateJobStatus, persistStoreAfterJobUpdate } from '@/lib/store';
 import { JobStatus } from '@/types/job';
 
 export async function GET(
@@ -62,6 +62,10 @@ export async function PATCH(
     // Update manager if provided
     if (manager) {
       updatedJob.manager = manager;
+    }
+
+    if (recruiter != null || manager != null) {
+      persistStoreAfterJobUpdate();
     }
 
     if (!updatedJob) {

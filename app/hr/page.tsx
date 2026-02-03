@@ -1,11 +1,16 @@
 'use client';
 
-import { JobPosting, JobStatus } from '@/types/job';
+import { Applicant, JobPosting, JobStatus } from '@/types/job';
+import { useAuth } from '@/lib/auth-context';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 export default function HRDashboard() {
+  const { role, logout } = useAuth();
+  const router = useRouter();
   const [jobs, setJobs] = useState<JobPosting[]>([]);
+  const [applicantsByJob, setApplicantsByJob] = useState<Record<string, Applicant[]>>({});
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({
@@ -26,12 +31,30 @@ export default function HRDashboard() {
   const [managerInput, setManagerInput] = useState("");
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && role !== 'hr') {
+      router.replace('/login');
+      return;
+    }
+  }, [role, router]);
+
+  useEffect(() => {
     fetchJobs();
   }, []);
 
   useEffect(() => {
     fetchJobs();
   }, [filters]);
+
+  useEffect(() => {
+    jobs.forEach((job) => {
+      fetch(`/api/jobs/${job.id}/applicants`)
+        .then((r) => r.json())
+        .then((applicants: Applicant[]) => {
+          setApplicantsByJob((prev) => ({ ...prev, [job.id]: applicants }));
+        })
+        .catch(() => {});
+    });
+  }, [jobs]);
 
   const fetchJobs = async () => {
     try {
@@ -133,26 +156,32 @@ export default function HRDashboard() {
     }
   };
 
+  if (role !== 'hr') return null;
+
   return (
     <div>
       <header className="header">
         <nav className="nav">
-          <Link href="/" className="nav-link">
+          <Link href="/hr" className="nav-link">
             <h1>Agile Talent Recruitment</h1>
           </Link>
           <Link href="/hr" className="nav-link active">
             HR Dashboard
           </Link>
-          <Link href="/applicant" className="nav-link">
-            View Jobs
+          <Link href="/hr/applicants" className="nav-link">
+            Applicants
           </Link>
           <Link href="/requisition-status" className="nav-link">
             Requisition Status
           </Link>
-          {/* Added Upload Resume link */}
-          <Link href="/job-board" className="nav-link">
-            Upload Resume
-          </Link>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ marginLeft: 'auto' }}
+            onClick={() => { logout(); router.push('/login'); }}
+          >
+            Logout
+          </button>
         </nav>
       </header>
 
@@ -309,7 +338,6 @@ export default function HRDashboard() {
                       <span>
                         <strong>Location:</strong> {job.location}
                       </span>
-                      <p><strong>Location:</strong> {job.location}</p>
                       <p><strong>Recruiter:</strong> {job.recruiter || "Not assigned"}</p>
                       <p><strong>Manager:</strong> {job.manager || "Not assigned"}</p>
                       <span className={`job-status ${getStatusClass(job.status)}`}>
@@ -324,6 +352,29 @@ export default function HRDashboard() {
                       <strong>Requirements:</strong>
                       <p style={{ marginTop: '0.5rem' }}>{job.requirements}</p>
                     </div>
+                    {/* Applicants list */}
+                    {(applicantsByJob[job.id]?.length ?? 0) > 0 && (
+                      <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid #e0e0e0' }}>
+                        <strong>Applicants ({applicantsByJob[job.id].length})</strong>
+                        <ul style={{ marginTop: '0.5rem', paddingLeft: '1.25rem' }}>
+                          {applicantsByJob[job.id].map((a) => (
+                            <li key={a.id} style={{ marginBottom: '0.25rem' }}>
+                              {a.name} — {a.email}
+                              {a.resumeUrl && (
+                                <a
+                                  href={a.resumeUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  style={{ marginLeft: '0.5rem', color: '#0070f3', fontSize: '0.9rem' }}
+                                >
+                                  Resume
+                                </a>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                     {job.status === 'open' && (
                       <div style={{ marginTop: '1rem' }} className="btn-group">
                         <button
