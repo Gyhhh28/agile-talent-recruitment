@@ -8,7 +8,6 @@ A talent recruitment website built with Next.js for managing job postings and ap
 - **Applicant View**: Browse all available job postings
 
 
-
 ## Getting Started
 
 1. Install dependencies:
