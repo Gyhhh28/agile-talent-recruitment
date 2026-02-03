@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+
 const STAGES: { value: ApplicationStage; label: string; color: string; bg: string }[] = [
   { value: 'applied', label: 'Applied', color: '#1e40af', bg: '#dbeafe' },
   { value: 'qualified', label: 'Qualified', color: '#0369a1', bg: '#e0f2fe' },
@@ -33,6 +34,11 @@ export default function HRApplicantsPage() {
   const [applications, setApplications] = useState<ApplicationWithDetails[]>([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+
+  const stageCounts = applications.reduce((acc, app) => {
+    acc[app.stage] = (acc[app.stage] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && role !== 'hr') {
@@ -131,25 +137,50 @@ export default function HRApplicantsPage() {
 
         {/* Stage legend */}
         <div className="card" style={{ marginBottom: '2rem', padding: '1rem' }}>
-          <div style={{ fontSize: '0.9rem', fontWeight: '600', marginBottom: '0.75rem' }}>Pipeline stages</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <div style={{ fontSize: '1rem', fontWeight: '700', marginBottom: '1rem' }}>
+            Number of applicants for each stage
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'nowrap',
+              gap: '0.5rem',
+              overflowX: 'auto',
+              paddingBottom: '0.5rem',
+              justifyContent: 'center',
+            }}
+          >
             {STAGES.map((s) => (
-              <span
+              <div
                 key={s.value}
                 style={{
-                  padding: '0.25rem 0.75rem',
+                  display: 'flex',
+                  flexDirection: 'column',   
+                  justifyContent: 'space-between', 
+                  padding: '0.5rem',
                   borderRadius: '6px',
                   backgroundColor: s.bg,
                   color: s.color,
-                  fontSize: '0.8rem',
-                  fontWeight: '500',
+                  width: '120px',
+                  height: '80px',            
+                  textAlign: 'center',
+                  fontWeight: '600',
+                  flexShrink: 0,
                 }}
               >
-                {s.label}
-              </span>
+                <div style={{ fontSize: '0.8rem' }}>{s.label}</div>
+
+                <div style={{ fontSize: '1.2rem' }}>
+                  {stageCounts[s.value] || 0}
+                </div>
+              </div>
+
             ))}
           </div>
+
         </div>
+
 
         {loading ? (
           <p>Loading...</p>
