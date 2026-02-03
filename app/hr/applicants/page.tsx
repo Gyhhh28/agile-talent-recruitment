@@ -6,7 +6,7 @@ import type { ApplicationStage, ApplicationStageStatus, ApprovalStatus } from '@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-
+import { statusColor } from '@/app/utils/statusColor';
 
 const STAGES: { value: ApplicationStage; label: string; color: string; bg: string }[] = [
   { value: 'applied', label: 'Applied', color: '#1e40af', bg: '#dbeafe' },
@@ -194,12 +194,9 @@ export default function HRApplicantsPage() {
                   {stageCounts[s.value] || 0}
                 </div>
               </div>
-
             ))}
           </div>
-
         </div>
-
 
         {loading ? (
           <p>Loading...</p>
@@ -226,6 +223,7 @@ export default function HRApplicantsPage() {
                 {applications.map((app) => {
                   const stageStyle = getStageStyle(app.stage);
                   const isUpdating = updatingId === app.id;
+                  const approvalColors = statusColor[app.approvalStatus || 'pending'] ?? { color: '#6b7280', bg: '#f3f4f6' };
                   return (
                     <tr key={app.id} style={{ borderBottom: '1px solid #e5e7eb' }}>
                       <td style={{ padding: '0.75rem', fontWeight: '500' }}>{app.applicant.name}</td>
@@ -290,8 +288,8 @@ export default function HRApplicantsPage() {
                               padding: '0.4rem 0.8rem',
                               borderRadius: '4px',
                               border: 'none',
-                              backgroundColor: app.approvalStatus === 'approved' ? '#dcfce7' : '#f0fdf4',
-                              color: app.approvalStatus === 'approved' ? '#15803d' : '#22c55e',
+                              backgroundColor: approvalColors.bg,
+                              color: approvalColors.color,
                               fontWeight: '500',
                               fontSize: '0.85rem',
                               cursor: isUpdating || app.approvalStatus === 'approved' ? 'default' : 'pointer',
@@ -307,8 +305,8 @@ export default function HRApplicantsPage() {
                               padding: '0.4rem 0.8rem',
                               borderRadius: '4px',
                               border: 'none',
-                              backgroundColor: app.approvalStatus === 'declined' ? '#fee2e2' : '#fef2f2',
-                              color: app.approvalStatus === 'declined' ? '#dc2626' : '#ef4444',
+                              backgroundColor: approvalColors.bg,
+                              color: approvalColors.color,
                               fontWeight: '500',
                               fontSize: '0.85rem',
                               cursor: isUpdating || app.approvalStatus === 'declined' ? 'default' : 'pointer',
