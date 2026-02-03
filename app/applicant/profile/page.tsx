@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState, useEffect } from 'react';
 
 export default function ApplicantProfilePage() {
-  const { role, applicantId, setApplicantId, logout } = useAuth();
+  const { role, applicantId, setRole, setApplicantId, logout } = useAuth();
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
@@ -80,6 +80,7 @@ export default function ApplicantProfilePage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to create profile');
+      setRole('applicant');
       setApplicantId(data.id);
       router.push('/applicant');
     } catch (err) {

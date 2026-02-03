@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 
-const UPLOAD_DIR = path.join(process.cwd(), 'public', 'uploads');
+const UPLOAD_DIR = path.join('/tmp', 'uploads');
 
 export async function POST(request: NextRequest) {
   try {
@@ -16,16 +16,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const ext = path.extname(file.name) || '.pdf';
-    const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
-    const filename = safeName;
+    const filename = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
 
     await mkdir(UPLOAD_DIR, { recursive: true });
     const filePath = path.join(UPLOAD_DIR, filename);
     const arrayBuffer = await file.arrayBuffer();
     await writeFile(filePath, Buffer.from(arrayBuffer));
 
-    const resumeUrl = `/uploads/${filename}`;
+    const resumeUrl = `/api/uploads/${filename}`;
     return NextResponse.json({
       message: 'Resume uploaded successfully',
       resumeUrl,
