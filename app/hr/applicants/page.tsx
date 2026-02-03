@@ -1,8 +1,8 @@
 'use client';
 
-import type { ApplicationStage, ApplicationStageStatus } from '@/types/job';
-import type { ApplicationWithDetails } from '@/lib/store';
 import { useAuth } from '@/lib/auth-context';
+import type { ApplicationWithDetails } from '@/lib/store';
+import type { ApplicationStage, ApplicationStageStatus, ApprovalStatus } from '@/types/job';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -94,6 +94,25 @@ export default function HRApplicantsPage() {
         const updated = await res.json();
         setApplications(prev =>
           prev.map(a => (a.id === applicationId ? { ...a, stageStatus: updated.stageStatus } : a))
+        );
+      }
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleApprovalChange = async (applicationId: string, approvalStatus: ApprovalStatus) => {
+    setUpdatingId(applicationId);
+    try {
+      const res = await fetch(`/api/applications/${applicationId}/approval`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ approvalStatus }),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setApplications(prev =>
+          prev.map(a => (a.id === applicationId ? { ...a, approvalStatus: updated.approvalStatus } : a))
         );
       }
     } finally {
@@ -199,6 +218,7 @@ export default function HRApplicantsPage() {
                   <th style={{ padding: '0.75rem', fontWeight: '600', color: '#374151' }}>Job applied for</th>
                   <th style={{ padding: '0.75rem', fontWeight: '600', color: '#374151' }}>Stage</th>
                   <th style={{ padding: '0.75rem', fontWeight: '600', color: '#374151' }}>Stage status</th>
+                  <th style={{ padding: '0.75rem', fontWeight: '600', color: '#374151' }}>Approval</th>
                   <th style={{ padding: '0.75rem', fontWeight: '600', color: '#374151' }}>Resume</th>
                 </tr>
               </thead>
@@ -260,6 +280,51 @@ export default function HRApplicantsPage() {
                         >
                           {app.stageStatus === 'ready_for_next' ? '✓ Ready' : '… In progress'}
                         </span>
+                      </td>
+                      <td style={{ padding: '0.75rem' }}>
+                        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                          <button
+                            onClick={() => handleApprovalChange(app.id, 'approved')}
+                            disabled={isUpdating || app.approvalStatus === 'approved'}
+                            style={{
+                              padding: '0.4rem 0.8rem',
+                              borderRadius: '4px',
+                              border: 'none',
+                              backgroundColor: app.approvalStatus === 'approved' ? '#dcfce7' : '#f0fdf4',
+                              color: app.approvalStatus === 'approved' ? '#15803d' : '#22c55e',
+                              fontWeight: '500',
+                              fontSize: '0.85rem',
+                              cursor: isUpdating || app.approvalStatus === 'approved' ? 'default' : 'pointer',
+                              opacity: isUpdating || app.approvalStatus === 'approved' ? 0.6 : 1,
+                            }}
+                          >
+                            ✓ Approve
+                          </button>
+                          <button
+                            onClick={() => handleApprovalChange(app.id, 'declined')}
+                            disabled={isUpdating || app.approvalStatus === 'declined'}
+                            style={{
+                              padding: '0.4rem 0.8rem',
+                              borderRadius: '4px',
+                              border: 'none',
+                              backgroundColor: app.approvalStatus === 'declined' ? '#fee2e2' : '#fef2f2',
+                              color: app.approvalStatus === 'declined' ? '#dc2626' : '#ef4444',
+                              fontWeight: '500',
+                              fontSize: '0.85rem',
+                              cursor: isUpdating || app.approvalStatus === 'declined' ? 'default' : 'pointer',
+                              opacity: isUpdating || app.approvalStatus === 'declined' ? 0.6 : 1,
+                            }}
+                          >
+                            ✕ Decline
+                          </button>
+                        </div>
+                        {app.approvalStatus && (
+                          <div style={{ fontSize: '0.75rem', color: '#6b7280', marginTop: '0.25rem' }}>
+                            {app.approvalStatus === 'approved' && '✓ Approved'}
+                            {app.approvalStatus === 'declined' && '✕ Declined'}
+                            {app.approvalStatus === 'pending' && '⋯ Pending'}
+                          </div>
+                        )}
                       </td>
                       <td style={{ padding: '0.75rem' }}>
                         {app.applicant.resumeUrl ? (

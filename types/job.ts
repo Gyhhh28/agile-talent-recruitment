@@ -39,6 +39,9 @@ export type ApplicationStage =
 /** Whether the applicant is in progress in this stage or done and ready to move */
 export type ApplicationStageStatus = 'in_progress' | 'ready_for_next';
 
+/** HR approval status for a candidate */
+export type ApprovalStatus = 'pending' | 'approved' | 'declined';
+
 export interface Application {
   id: string;
   jobId: string;
@@ -46,5 +49,7 @@ export interface Application {
   appliedAt: string;
   stage: ApplicationStage;
   stageStatus: ApplicationStageStatus;
+  approvalStatus?: ApprovalStatus;
+  approvalDate?: string;
   updatedAt: string;
 }
