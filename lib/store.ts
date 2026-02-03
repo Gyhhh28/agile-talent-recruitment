@@ -1,15 +1,16 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import path from 'path';
 
 import { hashPassword } from '@/lib/auth';
 import {
-  Applicant,
-  Application,
-  ApplicationStage,
-  ApplicationStageStatus,
-  EmploymentType,
-  JobPosting,
-  JobStatus,
+    Applicant,
+    Application,
+    ApplicationStage,
+    ApplicationStageStatus,
+    ApprovalStatus,
+    EmploymentType,
+    JobPosting,
+    JobStatus,
 } from '@/types/job';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
@@ -341,6 +342,19 @@ export function updateApplicationStage(
   if (!app) return null;
   if (updates.stage != null) app.stage = updates.stage;
   if (updates.stageStatus != null) app.stageStatus = updates.stageStatus;
+  app.updatedAt = new Date().toISOString();
+  persistStore();
+  return normalizeApplication(app);
+}
+
+export function updateApplicationApprovalStatus(
+  id: string,
+  approvalStatus: ApprovalStatus
+): Application | null {
+  const app = applications.find(a => a.id === id);
+  if (!app) return null;
+  app.approvalStatus = approvalStatus;
+  app.approvalDate = new Date().toISOString();
   app.updatedAt = new Date().toISOString();
   persistStore();
   return normalizeApplication(app);
