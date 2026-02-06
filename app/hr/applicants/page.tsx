@@ -35,6 +35,29 @@ export default function HRApplicantsPage() {
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+
+  const [jobSortOrder, setJobSortOrder] = useState<"asc" | "desc">("asc");
+  const [activeSort, setActiveSort] = useState<"name" | "job" | "date">("name");
+
+  const [dateSortOrder, setDateSortOrder] = useState<"asc" | "desc">("asc");
+
+  const toggleSort = () => {
+    setActiveSort("name");
+    setSortOrder(prev => (prev === "asc" ? "desc" : "asc"));
+  };
+
+  const toggleJobSort = () => {
+    setActiveSort("job");
+    setJobSortOrder(prev => (prev === "asc" ? "desc" : "asc"));
+  };
+
+  const toggleDateSort = () => {
+    setActiveSort("date");
+    setDateSortOrder(prev => (prev === "asc" ? "desc" : "asc"));
+  };
+
+
   const stageCounts = applications.reduce((acc, app) => {
     acc[app.stage] = (acc[app.stage] || 0) + 1;
     return acc;
@@ -122,6 +145,28 @@ export default function HRApplicantsPage() {
 
   if (role !== 'hr') return null;
 
+  const sortedApplications = [...applications].sort((a, b) => {
+    if (activeSort === "name") {
+      const nameA = a.applicant.name.toLowerCase();
+      const nameB = b.applicant.name.toLowerCase();
+      return sortOrder === "asc" ? nameA.localeCompare(nameB) : nameB.localeCompare(nameA);
+    }
+
+    if (activeSort === "job") {
+      const jobA = a.job.title.toLowerCase();
+      const jobB = b.job.title.toLowerCase();
+      return jobSortOrder === "asc" ? jobA.localeCompare(jobB) : jobB.localeCompare(jobA);
+    }
+
+    if (activeSort === "date") {
+      const dateA = new Date(a.appliedAt).getTime();
+      const dateB = new Date(b.appliedAt).getTime();
+      return dateSortOrder === "asc" ? dateA - dateB : dateB - dateA;
+    }
+    return 0;
+  });
+
+
   return (
     <div>
       <header className="header">
@@ -175,14 +220,14 @@ export default function HRApplicantsPage() {
                 key={s.value}
                 style={{
                   display: 'flex',
-                  flexDirection: 'column',   
-                  justifyContent: 'space-between', 
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
                   padding: '0.5rem',
                   borderRadius: '6px',
                   backgroundColor: s.bg,
                   color: s.color,
                   width: '120px',
-                  height: '80px',            
+                  height: '80px',
                   textAlign: 'center',
                   fontWeight: '600',
                   flexShrink: 0,
@@ -200,7 +245,6 @@ export default function HRApplicantsPage() {
 
         </div>
 
-
         {loading ? (
           <p>Loading...</p>
         ) : applications.length === 0 ? (
@@ -212,26 +256,158 @@ export default function HRApplicantsPage() {
           <div className="card" style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '800px' }}>
               <thead>
-                <tr style={{ borderBottom: '2px solid #e5e7eb', textAlign: 'left' }}>
-                  <th style={{ padding: '0.75rem', fontWeight: '600', color: '#374151' }}>Applicant</th>
-                  <th style={{ padding: '0.75rem', fontWeight: '600', color: '#374151' }}>Email</th>
-                  <th style={{ padding: '0.75rem', fontWeight: '600', color: '#374151' }}>Job applied for</th>
-                  <th style={{ padding: '0.75rem', fontWeight: '600', color: '#374151' }}>Stage</th>
-                  <th style={{ padding: '0.75rem', fontWeight: '600', color: '#374151' }}>Stage status</th>
-                  <th style={{ padding: '0.75rem', fontWeight: '600', color: '#374151' }}>Approval</th>
-                  <th style={{ padding: '0.75rem', fontWeight: '600', color: '#374151' }}>Resume</th>
+                <tr>
+                  <th
+                    onClick={toggleSort}
+                    className="cursor-pointer select-none"
+                    style={{
+                      padding: '0.75rem',
+                      fontWeight: '600',
+                      fontSize: '0.8rem',
+                      width: '110px',
+                      color: activeSort === "name" ? '#374151' : '#6B7280',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    Applicant {sortOrder === "asc" ? "▲" : "▼"}
+                  </th>
+
+                  <th
+                    style={{
+                      padding: '0.75rem',
+                      fontWeight: '600',
+                      fontSize: '0.8rem',
+                      width: '180px',
+                      color: '#374151'
+                    }}
+                  >
+                    Email
+                  </th>
+
+                  <th
+                    onClick={toggleDateSort}
+                    className="cursor-pointer select-none"
+                    style={{
+                      padding: '0.75rem',
+                      fontWeight: '600',
+                      fontSize: '0.8rem',
+                      width: '90px',
+                      color: activeSort === "date" ? '#374151' : '#6B7280',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    Date applied {dateSortOrder === "asc" ? "▲" : "▼"}
+                  </th>
+                  <th
+                    onClick={toggleJobSort}
+                    className="cursor-pointer select-none"
+                    style={{
+                      padding: '0.75rem',
+                      fontWeight: '600',
+                      fontSize: '0.8rem',
+                      width: '130px',
+                      color: activeSort === "job" ? '#374151' : '#6B7280',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    Job title {jobSortOrder === "asc" ? "▲" : "▼"}
+                  </th>
+
+                  <th
+                    style={{
+                      padding: '0.75rem',
+                      fontWeight: '600',
+                      color: '#374151',
+                      fontSize: '0.8rem'
+                    }}
+                  >
+                    Stage
+                  </th>
+
+                  <th
+                    style={{
+                      padding: '0.75rem',
+                      fontWeight: '600',
+                      color: '#374151',
+                      fontSize: '0.8rem',
+                      width: '110px'
+                    }}
+                  >
+                    Stage status
+                  </th>
+
+                  <th
+                    style={{
+                      padding: '0.75rem',
+                      fontWeight: '600',
+                      color: '#374151',
+                      fontSize: '0.8rem'
+                    }}
+                  >
+                    Approval
+                  </th>
+
+                  <th
+                    style={{
+                      padding: '0.75rem',
+                      fontWeight: '600',
+                      color: '#374151',
+                      fontSize: '0.8rem'
+                    }}
+                  >
+                    Resume
+                  </th>
                 </tr>
               </thead>
+
               <tbody>
-                {applications.map((app) => {
+                {sortedApplications.map((app) => {
                   const stageStyle = getStageStyle(app.stage);
                   const isUpdating = updatingId === app.id;
                   return (
                     <tr key={app.id} style={{ borderBottom: '1px solid #e5e7eb' }}>
-                      <td style={{ padding: '0.75rem', fontWeight: '500' }}>{app.applicant.name}</td>
-                      <td style={{ padding: '0.75rem', color: '#6b7280' }}>{app.applicant.email}</td>
-                      <td style={{ padding: '0.75rem' }}>{app.job.title}</td>
-                      <td style={{ padding: '0.75rem' }}>
+                      <td
+                        style={{
+                          padding: '0.75rem',
+                          fontWeight: '500',
+                          fontSize: '0.8rem',
+                          width: '110px'
+                        }}
+                      >
+                        {app.applicant.name}
+                      </td>
+
+                      <td style={{ padding: '0.75rem', color: '#6b7280', fontSize: '0.8rem', width: '180px' }}>
+                        {app.applicant.email}
+                      </td>
+                      <td
+                        style={{
+                          padding: '0.75rem',
+                          color: '#6b7280',
+                          fontSize: '0.8rem',
+                          width: '90px'
+                        }}
+                      >
+                        {new Date(app.appliedAt).toLocaleDateString()}
+                      </td>
+
+                      <td
+                        style={{
+                          padding: '0.75rem',
+                          fontSize: '0.8rem',
+                          width: '130px'
+                        }}
+                      >
+                        {app.job.title}
+                      </td>
+
+                      <td
+                        style={{
+                          padding: '0.75rem',
+                          fontSize: '0.8rem',
+                          width: '110px'
+                        }}
+                      >
                         <select
                           value={app.stage}
                           onChange={(e) => handleStageChange(app.id, e.target.value as ApplicationStage)}
@@ -243,7 +419,8 @@ export default function HRApplicantsPage() {
                             backgroundColor: stageStyle.bg,
                             color: stageStyle.color,
                             fontWeight: '500',
-                            cursor: 'pointer',
+                            fontSize: '0.8rem',   // updated
+                            cursor: 'pointer'
                           }}
                         >
                           {STAGES.map((s) => (
@@ -253,16 +430,23 @@ export default function HRApplicantsPage() {
                           ))}
                         </select>
                       </td>
-                      <td style={{ padding: '0.75rem' }}>
+
+                      <td
+                        style={{
+                          padding: '0.75rem',
+                          maxWidth: '160px',
+                          whiteSpace: 'normal',
+                          fontSize: '0.8rem'
+                        }}
+                      >
                         <select
                           value={app.stageStatus}
                           onChange={(e) => handleStageStatusChange(app.id, e.target.value as ApplicationStageStatus)}
                           disabled={isUpdating}
-                          className="form-input"
                           style={{
                             padding: '0.35rem 0.5rem',
                             maxWidth: '180px',
-                            fontSize: '0.9rem',
+                            fontSize: '0.8rem'   // updated
                           }}
                         >
                           {STAGE_STATUS_OPTIONS.map((o) => (
@@ -271,17 +455,20 @@ export default function HRApplicantsPage() {
                             </option>
                           ))}
                         </select>
+
                         <span
                           style={{
                             marginLeft: '0.5rem',
-                            fontSize: '0.75rem',
+                            fontSize: '0.8rem',   // updated
                             color: app.stageStatus === 'ready_for_next' ? '#15803d' : '#6b7280',
+                            whiteSpace: 'normal'
                           }}
                         >
                           {app.stageStatus === 'ready_for_next' ? '✓ Ready' : '… In progress'}
                         </span>
                       </td>
-                      <td style={{ padding: '0.75rem' }}>
+
+                      <td style={{ padding: '0.75rem', fontSize: '0.8rem' }}>
                         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
                           <button
                             onClick={() => handleApprovalChange(app.id, 'approved')}
@@ -293,7 +480,7 @@ export default function HRApplicantsPage() {
                               backgroundColor: app.approvalStatus === 'approved' ? '#dcfce7' : '#f0fdf4',
                               color: app.approvalStatus === 'approved' ? '#15803d' : '#22c55e',
                               fontWeight: '500',
-                              fontSize: '0.85rem',
+                              fontSize: '0.8rem',
                               cursor: isUpdating || app.approvalStatus === 'approved' ? 'default' : 'pointer',
                               opacity: isUpdating || app.approvalStatus === 'approved' ? 0.6 : 1,
                             }}
@@ -310,7 +497,7 @@ export default function HRApplicantsPage() {
                               backgroundColor: app.approvalStatus === 'declined' ? '#fee2e2' : '#fef2f2',
                               color: app.approvalStatus === 'declined' ? '#dc2626' : '#ef4444',
                               fontWeight: '500',
-                              fontSize: '0.85rem',
+                              fontSize: '0.8rem',
                               cursor: isUpdating || app.approvalStatus === 'declined' ? 'default' : 'pointer',
                               opacity: isUpdating || app.approvalStatus === 'declined' ? 0.6 : 1,
                             }}
@@ -348,6 +535,6 @@ export default function HRApplicantsPage() {
           </div>
         )}
       </div>
-    </div>
+    </div >
   );
 }
