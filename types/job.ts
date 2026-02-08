@@ -1,5 +1,6 @@
 export type JobStatus = 'open' | 'filled' | 'cancelled';
 export type EmploymentType = 'full-time' | 'part-time' | 'contract' | 'internship';
+export type HiringPriority = 'low' | 'medium' | 'high' | 'critical';
 
 export interface JobPosting {
   id: string;
@@ -9,6 +10,7 @@ export interface JobPosting {
   employmentType: EmploymentType;
   location: string;
   status: JobStatus;
+  hiringPriority?: HiringPriority;
   createdAt: string;
   updatedAt: string;
   recruiter?: string;
@@ -51,5 +53,6 @@ export interface Application {
   stageStatus: ApplicationStageStatus;
   approvalStatus?: ApprovalStatus;
   approvalDate?: string;
+  rejectionReason?: string;
   updatedAt: string;
 }

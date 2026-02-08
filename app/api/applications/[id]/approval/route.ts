@@ -1,4 +1,4 @@
-import { getApplicationById, updateApplicationApprovalStatus } from '@/lib/store';
+import { getApplicationById, updateApplicationApprovalStatus, updateApplicationRejectionReason } from '@/lib/store';
 import { ApprovalStatus } from '@/types/job';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -9,7 +9,7 @@ export async function PATCH(
   try {
     const resolvedParams = params instanceof Promise ? await params : params;
     const body = await request.json();
-    const { approvalStatus } = body;
+    const { approvalStatus, rejectionReason } = body;
 
     const validStatuses: ApprovalStatus[] = ['pending', 'approved', 'declined'];
 
@@ -25,7 +25,13 @@ export async function PATCH(
       return NextResponse.json({ error: 'Application not found' }, { status: 404 });
     }
 
-    const updated = updateApplicationApprovalStatus(resolvedParams.id, approvalStatus);
+    let updated = updateApplicationApprovalStatus(resolvedParams.id, approvalStatus);
+    
+    // If declining and rejection reason provided, update it
+    if (approvalStatus === 'declined' && rejectionReason) {
+      updated = updateApplicationRejectionReason(resolvedParams.id, rejectionReason) || updated;
+    }
+
     return NextResponse.json(updated);
   } catch (error) {
     console.error('Failed to update application approval', error);

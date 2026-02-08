@@ -42,6 +42,9 @@ export default function HRApplicantsPage() {
 
   const [dateSortOrder, setDateSortOrder] = useState<"asc" | "desc">("asc");
 
+  const [declineModalId, setDeclineModalId] = useState<string | null>(null);
+  const [rejectionReason, setRejectionReason] = useState<string>("");
+
   const toggleSort = () => {
     setActiveSort("name");
     setSortOrder(prev => (prev === "asc" ? "desc" : "asc"));
@@ -124,19 +127,24 @@ export default function HRApplicantsPage() {
     }
   };
 
-  const handleApprovalChange = async (applicationId: string, approvalStatus: ApprovalStatus) => {
+  const handleApprovalChange = async (applicationId: string, approvalStatus: ApprovalStatus, reason?: string) => {
     setUpdatingId(applicationId);
     try {
       const res = await fetch(`/api/applications/${applicationId}/approval`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ approvalStatus }),
+        body: JSON.stringify({ 
+          approvalStatus,
+          ...(reason && { rejectionReason: reason })
+        }),
       });
       if (res.ok) {
         const updated = await res.json();
         setApplications(prev =>
-          prev.map(a => (a.id === applicationId ? { ...a, approvalStatus: updated.approvalStatus } : a))
+          prev.map(a => (a.id === applicationId ? { ...a, approvalStatus: updated.approvalStatus, rejectionReason: updated.rejectionReason } : a))
         );
+        setDeclineModalId(null);
+        setRejectionReason("");
       }
     } finally {
       setUpdatingId(null);
@@ -144,6 +152,8 @@ export default function HRApplicantsPage() {
   };
 
   if (role !== 'hr') return null;
+
+  const isUpdating = updatingId !== null;
 
   const sortedApplications = [...applications].sort((a, b) => {
     if (activeSort === "name") {
@@ -488,7 +498,7 @@ export default function HRApplicantsPage() {
                             ✓ Approve
                           </button>
                           <button
-                            onClick={() => handleApprovalChange(app.id, 'declined')}
+                            onClick={() => setDeclineModalId(app.id)}
                             disabled={isUpdating || app.approvalStatus === 'declined'}
                             style={{
                               padding: '0.4rem 0.8rem',
@@ -512,6 +522,19 @@ export default function HRApplicantsPage() {
                             {app.approvalStatus === 'pending' && '⋯ Pending'}
                           </div>
                         )}
+                        {app.rejectionReason && (
+                          <div style={{ 
+                            fontSize: '0.75rem', 
+                            color: '#dc2626', 
+                            marginTop: '0.5rem',
+                            padding: '0.5rem',
+                            backgroundColor: '#fee2e2',
+                            borderRadius: '4px',
+                            fontStyle: 'italic'
+                          }}>
+                            <strong>Reason:</strong> {app.rejectionReason}
+                          </div>
+                        )}
                       </td>
                       <td style={{ padding: '0.75rem' }}>
                         {app.applicant.resumeUrl ? (
@@ -532,6 +555,95 @@ export default function HRApplicantsPage() {
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {/* Rejection Reason Modal */}
+        {declineModalId && (
+          <div style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000
+          }}>
+            <div style={{
+              backgroundColor: 'white',
+              borderRadius: '10px',
+              padding: '2rem',
+              maxWidth: '500px',
+              width: '90%',
+              boxShadow: '0 10px 25px rgba(0, 0, 0, 0.2)'
+            }}>
+              <h2 style={{ marginBottom: '1rem', fontSize: '1.25rem' }}>
+                Decline Application
+              </h2>
+              <p style={{ marginBottom: '1.5rem', color: '#666' }}>
+                Please provide a reason for declining this application (optional):
+              </p>
+              <textarea
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+                placeholder="e.g., Insufficient experience, Failed interview, Position filled, etc."
+                style={{
+                  width: '100%',
+                  minHeight: '100px',
+                  padding: '0.75rem',
+                  borderRadius: '6px',
+                  border: '1px solid #ccc',
+                  fontSize: '0.95rem',
+                  fontFamily: 'inherit',
+                  marginBottom: '1.5rem',
+                  boxSizing: 'border-box'
+                }}
+              />
+              <div style={{
+                display: 'flex',
+                gap: '1rem',
+                justifyContent: 'flex-end'
+              }}>
+                <button
+                  onClick={() => {
+                    setDeclineModalId(null);
+                    setRejectionReason("");
+                  }}
+                  style={{
+                    padding: '0.5rem 1.5rem',
+                    borderRadius: '6px',
+                    border: '1px solid #ccc',
+                    backgroundColor: '#f9fafb',
+                    color: '#374151',
+                    fontSize: '0.95rem',
+                    fontWeight: '500',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => handleApprovalChange(declineModalId, 'declined', rejectionReason)}
+                  disabled={isUpdating}
+                  style={{
+                    padding: '0.5rem 1.5rem',
+                    borderRadius: '6px',
+                    border: 'none',
+                    backgroundColor: '#ef4444',
+                    color: 'white',
+                    fontSize: '0.95rem',
+                    fontWeight: '500',
+                    cursor: isUpdating ? 'not-allowed' : 'pointer',
+                    opacity: isUpdating ? 0.6 : 1
+                  }}
+                >
+                  {isUpdating ? 'Declining...' : 'Confirm Decline'}
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>

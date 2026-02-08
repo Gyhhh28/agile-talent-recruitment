@@ -1,7 +1,7 @@
 'use client';
 
-import { Applicant, JobPosting, JobStatus } from '@/types/job';
 import { useAuth } from '@/lib/auth-context';
+import { Applicant, HiringPriority, JobPosting, JobStatus } from '@/types/job';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -29,6 +29,8 @@ export default function HRDashboard() {
   const [editingRecruiterId, setEditingRecruiterId] = useState<string | null>(null);
   const [recruiterInput, setRecruiterInput] = useState("");
   const [managerInput, setManagerInput] = useState("");
+  const [editingPriorityId, setEditingPriorityId] = useState<string | null>(null);
+  const [priorityInput, setPriorityInput] = useState<HiringPriority>('medium');
 
   useEffect(() => {
     if (typeof window !== 'undefined' && role !== 'hr') {
@@ -122,6 +124,31 @@ export default function HRDashboard() {
       alert('Failed to update job status');
     }
   };
+
+  const handlePriorityUpdate = async (jobId: string, priority: HiringPriority) => {
+    try {
+      const response = await fetch(`/api/jobs/${jobId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ hiringPriority: priority }),
+      });
+
+      if (response.ok) {
+        const updatedJob = await response.json();
+        setJobs(jobs.map(job => (job.id === jobId ? updatedJob : job)));
+        setEditingPriorityId(null);
+      } else {
+        const error = await response.json();
+        alert(`Error: ${error.error}`);
+      }
+    } catch (error) {
+      console.error('Failed to update hiring priority:', error);
+      alert('Failed to update hiring priority');
+    }
+  };
+
   const handleAssignRecruiter = async (jobId: string, recruiter: string, manager: string) => {
     if (!recruiter && !manager) return;
 
@@ -156,7 +183,24 @@ export default function HRDashboard() {
     }
   };
 
-  if (role !== 'hr') return null;
+  const getPriorityColor = (priority?: HiringPriority) => {
+    switch (priority) {
+      case 'critical':
+        return '#d32f2f';
+      case 'high':
+        return '#f57c00';
+      case 'medium':
+        return '#fbc02d';
+      case 'low':
+        return '#388e3c';
+      default:
+        return '#757575';
+    }
+  };
+
+  const getPriorityLabel = (priority?: HiringPriority) => {
+    return priority ? priority.charAt(0).toUpperCase() + priority.slice(1) : 'Not Set';
+  };
 
   return (
     <div>
@@ -343,6 +387,17 @@ export default function HRDashboard() {
                       <span className={`job-status ${getStatusClass(job.status)}`}>
                         {job.status.toUpperCase()}
                       </span>
+                      <span style={{
+                        padding: '0.25rem 0.75rem',
+                        borderRadius: '4px',
+                        backgroundColor: getPriorityColor(job.hiringPriority),
+                        color: 'white',
+                        fontSize: '0.85rem',
+                        fontWeight: 'bold',
+                        display: 'inline-block'
+                      }}>
+                        <strong>Hiring Priority:</strong> {getPriorityLabel(job.hiringPriority)}
+                      </span>
                       <span>
                         <strong>Created:</strong>{' '}
                         {new Date(job.createdAt).toLocaleDateString()}
@@ -398,6 +453,15 @@ export default function HRDashboard() {
                           className="btn btn-primary"
                         >
                           Assign Recruiter/Manager
+                        </button>
+                        <button
+                          onClick={() => {
+                            setEditingPriorityId(job.id);
+                            setPriorityInput(job.hiringPriority || 'medium');
+                          }}
+                          className="btn btn-primary"
+                        >
+                          Set Hiring Priority
                         </button>
                       </div>
                     )}
@@ -472,6 +536,62 @@ export default function HRDashboard() {
                         </button>
                         <button
                           onClick={() => setEditingRecruiterId(null)}
+                          className="btn btn-secondary"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Hiring Priority form */}
+                  {editingPriorityId === job.id && (
+                    <div
+                      style={{
+                        marginTop: "1.5rem",
+                        marginBottom: "2rem",
+                        padding: "1.25rem",
+                        background: "#ffffff",
+                        borderRadius: "10px",
+                        border: "1px solid #e0e0e0",
+                        boxShadow: "0 2px 6px rgba(0,0,0,0.05)",
+                        maxWidth: "500px"
+                      }}
+                    >
+                      <h3 style={{ marginBottom: "1rem", fontSize: "1.1rem" }}>
+                        Set Hiring Priority
+                      </h3>
+
+                      <div className="form-group" style={{ marginBottom: "1rem" }}>
+                        <label className="form-label">Priority Level</label>
+                        <select
+                          className="form-input"
+                          value={priorityInput}
+                          onChange={(e) => setPriorityInput(e.target.value as HiringPriority)}
+                          style={{
+                            width: "100%",
+                            padding: "0.5rem",
+                            borderRadius: "6px",
+                            border: "1px solid #ccc",
+                            fontSize: "1rem"
+                          }}
+                        >
+                          <option value="low">Low</option>
+                          <option value="medium">Medium</option>
+                          <option value="high">High</option>
+                          <option value="critical">Critical</option>
+                        </select>
+                      </div>
+
+                      <div style={{ display: "flex", gap: "0.5rem" }}>
+                        <button
+                          onClick={() => handlePriorityUpdate(job.id, priorityInput)}
+                          className="btn btn-success"
+                        >
+                          Save Priority
+                        </button>
+                        <button
+                          onClick={() => setEditingPriorityId(null)}
                           className="btn btn-secondary"
                         >
                           Cancel

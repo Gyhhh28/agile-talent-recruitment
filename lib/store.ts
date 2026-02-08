@@ -9,6 +9,7 @@ import {
     ApplicationStageStatus,
     ApprovalStatus,
     EmploymentType,
+    HiringPriority,
     JobPosting,
     JobStatus,
 } from '@/types/job';
@@ -187,6 +188,17 @@ export function updateJobStatus(id: string, status: JobStatus): JobPosting | nul
   return job;
 }
 
+export function updateJobHiringPriority(id: string, hiringPriority: HiringPriority): JobPosting | null {
+  const job = jobPostings.find(j => j.id === id);
+  if (!job) {
+    return null;
+  }
+  job.hiringPriority = hiringPriority;
+  job.updatedAt = new Date().toISOString();
+  persistStore();
+  return job;
+}
+
 export function filterJobPostings(
   jobs: JobPosting[],
   filters: {
@@ -355,6 +367,18 @@ export function updateApplicationApprovalStatus(
   if (!app) return null;
   app.approvalStatus = approvalStatus;
   app.approvalDate = new Date().toISOString();
+  app.updatedAt = new Date().toISOString();
+  persistStore();
+  return normalizeApplication(app);
+}
+
+export function updateApplicationRejectionReason(
+  id: string,
+  rejectionReason: string
+): Application | null {
+  const app = applications.find(a => a.id === id);
+  if (!app) return null;
+  app.rejectionReason = rejectionReason;
   app.updatedAt = new Date().toISOString();
   persistStore();
   return normalizeApplication(app);

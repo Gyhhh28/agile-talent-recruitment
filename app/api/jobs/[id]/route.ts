@@ -1,6 +1,6 @@
+import { getJobPostingById, persistStoreAfterJobUpdate, updateJobHiringPriority, updateJobStatus } from '@/lib/store';
+import { HiringPriority, JobStatus } from '@/types/job';
 import { NextRequest, NextResponse } from 'next/server';
-import { getJobPostingById, updateJobStatus, persistStoreAfterJobUpdate } from '@/lib/store';
-import { JobStatus } from '@/types/job';
 
 export async function GET(
   request: NextRequest,
@@ -32,7 +32,7 @@ export async function PATCH(
     const resolvedParams = params instanceof Promise ? await params : params;
     const body = await request.json();
 
-    const { status, recruiter, manager } = body;
+    const { status, recruiter, manager, hiringPriority } = body;
 
     let updatedJob = getJobPostingById(resolvedParams.id);
 
@@ -53,6 +53,18 @@ export async function PATCH(
       }
 
       updatedJob = updateJobStatus(resolvedParams.id, status as JobStatus) || updatedJob;
+    }
+
+    // Update hiring priority if provided
+    if (hiringPriority) {
+      if (!['low', 'medium', 'high', 'critical'].includes(hiringPriority)) {
+        return NextResponse.json(
+          { error: 'Invalid hiring priority. Must be: low, medium, high, or critical' },
+          { status: 400 }
+        );
+      }
+
+      updatedJob = updateJobHiringPriority(resolvedParams.id, hiringPriority as HiringPriority) || updatedJob;
     }
 
     // Update recruiter if provided
