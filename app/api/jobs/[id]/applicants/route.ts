@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getApplicantsByJobId } from '@/lib/store';
+import { getApplicationsWithApplicantsByJobId } from '@/lib/store';
 
 export async function GET(
   request: NextRequest,
@@ -7,8 +7,8 @@ export async function GET(
 ) {
   try {
     const resolvedParams = params instanceof Promise ? await params : params;
-    const applicants = getApplicantsByJobId(resolvedParams.id);
-    return NextResponse.json(applicants);
+    const data = getApplicationsWithApplicantsByJobId(resolvedParams.id);
+    return NextResponse.json(data);
   } catch (error) {
     return NextResponse.json(
       { error: 'Failed to fetch applicants' },

@@ -537,9 +537,9 @@ export default function HRApplicantsPage() {
                         )}
                       </td>
                       <td style={{ padding: '0.75rem' }}>
-                        {app.applicant.resumeUrl ? (
+                        {(app.resumeUrl || app.applicant.resumeUrl) ? (
                           <a
-                            href={app.applicant.resumeUrl}
+                            href={app.resumeUrl || app.applicant.resumeUrl!}
                             target="_blank"
                             rel="noopener noreferrer"
                             style={{ color: '#0070f3', fontSize: '0.9rem' }}

@@ -4,7 +4,7 @@ import { JobPosting } from '@/types/job';
 import { useAuth } from '@/lib/auth-context';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export default function ApplicantView() {
   const { role, applicantId, logout } = useAuth();
@@ -13,6 +13,11 @@ export default function ApplicantView() {
   const [loading, setLoading] = useState(true);
   const [appliedIds, setAppliedIds] = useState<Set<string>>(new Set());
   const [filters, setFilters] = useState({ role: '', keywords: '' });
+  const [applyModalJobId, setApplyModalJobId] = useState<string | null>(null);
+  const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && role !== 'applicant') {
@@ -56,25 +61,42 @@ export default function ApplicantView() {
     }
   };
 
-  const handleApply = async (jobId: string) => {
-    if (!applicantId) {
-      router.push('/applicant/profile');
-      return;
-    }
+  const handleApplyWithResume = async () => {
+    if (!applyModalJobId || !applicantId) return;
+    setUploading(true);
+    setUploadError('');
     try {
+      let resumeUrl: string | null = null;
+
+      if (resumeFile) {
+        const formData = new FormData();
+        formData.append('resume', resumeFile);
+        const uploadRes = await fetch('/api/uploads', { method: 'POST', body: formData });
+        if (!uploadRes.ok) {
+          const d = await uploadRes.json();
+          throw new Error(d.error || 'Resume upload failed');
+        }
+        const uploadData = await uploadRes.json();
+        resumeUrl = uploadData.resumeUrl;
+      }
+
       const res = await fetch('/api/applications', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ jobId, applicantId }),
+        body: JSON.stringify({ jobId: applyModalJobId, applicantId, resumeUrl }),
       });
       if (res.ok) {
-        setAppliedIds((prev) => new Set(prev).add(jobId));
+        setAppliedIds((prev) => new Set(prev).add(applyModalJobId));
+        setApplyModalJobId(null);
+        setResumeFile(null);
       } else {
         const d = await res.json();
-        alert(d.error || 'Failed to apply');
+        setUploadError(d.error || 'Failed to apply');
       }
-    } catch {
-      alert('Failed to apply');
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Failed to apply');
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -218,7 +240,15 @@ export default function ApplicantView() {
                       <button
                         type="button"
                         className="btn btn-primary"
-                        onClick={() => handleApply(job.id)}
+                        onClick={() => {
+                          if (!applicantId) {
+                            router.push('/applicant/profile');
+                            return;
+                          }
+                          setApplyModalJobId(job.id);
+                          setResumeFile(null);
+                          setUploadError('');
+                        }}
                       >
                         Apply for this job
                       </button>
@@ -230,6 +260,79 @@ export default function ApplicantView() {
           </div>
         )}
       </div>
+
+      {/* Resume Upload Modal */}
+      {applyModalJobId && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.5)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000
+        }}>
+          <div style={{
+            backgroundColor: 'white',
+            borderRadius: '10px',
+            padding: '2rem',
+            maxWidth: '500px',
+            width: '90%',
+            boxShadow: '0 10px 25px rgba(0, 0, 0, 0.2)'
+          }}>
+            <h2 style={{ marginBottom: '1rem', fontSize: '1.25rem' }}>
+              Upload Resume
+            </h2>
+            <p style={{ marginBottom: '1.5rem', color: '#666' }}>
+              Attach a resume for this application (optional). You can also skip this step.
+            </p>
+            <div className="form-group">
+              <input
+                ref={fileInputRef}
+                type="file"
+                onChange={(e) => {
+                  if (e.target.files?.[0]) {
+                    setResumeFile(e.target.files[0]);
+                    setUploadError('');
+                  }
+                }}
+                className="form-input"
+              />
+              {resumeFile && (
+                <p style={{ marginTop: '0.5rem', fontSize: '0.9rem', color: '#666' }}>
+                  Selected: {resumeFile.name}
+                </p>
+              )}
+            </div>
+            {uploadError && (
+              <p style={{ color: '#dc3545', marginBottom: '1rem' }}>{uploadError}</p>
+            )}
+            <div style={{ display: 'flex', gap: '1rem', justifyContent: 'flex-end', marginTop: '1.5rem' }}>
+              <button
+                onClick={() => { setApplyModalJobId(null); setResumeFile(null); setUploadError(''); }}
+                className="btn btn-secondary"
+                disabled={uploading}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleApplyWithResume}
+                className="btn btn-primary"
+                disabled={uploading}
+              >
+                {uploading
+                  ? 'Submitting...'
+                  : resumeFile
+                    ? 'Upload & Apply'
+                    : 'Apply without Resume'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { jobId, applicantId } = body;
+    const { jobId, applicantId, resumeUrl } = body;
 
     if (!jobId || !applicantId) {
       return NextResponse.json(
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const application = applyForJob(jobId, applicantId);
+    const application = applyForJob(jobId, applicantId, resumeUrl);
     if (!application) {
       return NextResponse.json(
         { error: 'Job not found, already filled, or applicant not found' },

@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuth } from '@/lib/auth-context';
-import { Applicant, HiringPriority, JobPosting, JobStatus } from '@/types/job';
+import { Applicant, Application, HiringPriority, JobPosting, JobStatus } from '@/types/job';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -10,7 +10,7 @@ export default function HRDashboard() {
   const { role, logout } = useAuth();
   const router = useRouter();
   const [jobs, setJobs] = useState<JobPosting[]>([]);
-  const [applicantsByJob, setApplicantsByJob] = useState<Record<string, Applicant[]>>({});
+  const [applicantsByJob, setApplicantsByJob] = useState<Record<string, Array<Application & { applicant: Applicant }>>>({});
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({
@@ -51,8 +51,8 @@ export default function HRDashboard() {
     jobs.forEach((job) => {
       fetch(`/api/jobs/${job.id}/applicants`)
         .then((r) => r.json())
-        .then((applicants: Applicant[]) => {
-          setApplicantsByJob((prev) => ({ ...prev, [job.id]: applicants }));
+        .then((data: Array<Application & { applicant: Applicant }>) => {
+          setApplicantsByJob((prev) => ({ ...prev, [job.id]: data }));
         })
         .catch(() => {});
     });
@@ -412,12 +412,12 @@ export default function HRDashboard() {
                       <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid #e0e0e0' }}>
                         <strong>Applicants ({applicantsByJob[job.id].length})</strong>
                         <ul style={{ marginTop: '0.5rem', paddingLeft: '1.25rem' }}>
-                          {applicantsByJob[job.id].map((a) => (
-                            <li key={a.id} style={{ marginBottom: '0.25rem' }}>
-                              {a.name} — {a.email}
-                              {a.resumeUrl && (
+                          {applicantsByJob[job.id].map((item) => (
+                            <li key={item.id} style={{ marginBottom: '0.25rem' }}>
+                              {item.applicant.name} — {item.applicant.email}
+                              {(item.resumeUrl || item.applicant.resumeUrl) && (
                                 <a
-                                  href={a.resumeUrl}
+                                  href={item.resumeUrl || item.applicant.resumeUrl!}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   style={{ marginLeft: '0.5rem', color: '#0070f3', fontSize: '0.9rem' }}
