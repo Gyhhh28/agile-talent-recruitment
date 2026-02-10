@@ -54,5 +54,6 @@ export interface Application {
   approvalStatus?: ApprovalStatus;
   approvalDate?: string;
   rejectionReason?: string;
+  resumeUrl?: string | null;
   updatedAt: string;
 }

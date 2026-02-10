@@ -298,7 +298,7 @@ function normalizeApplication(app: Application): Application {
   };
 }
 
-export function applyForJob(jobId: string, applicantId: string): Application | null {
+export function applyForJob(jobId: string, applicantId: string, resumeUrl?: string | null): Application | null {
   const job = getJobPostingById(jobId);
   const applicant = getApplicantById(applicantId);
   if (!job || job.status !== 'open' || !applicant) return null;
@@ -312,6 +312,7 @@ export function applyForJob(jobId: string, applicantId: string): Application | n
     appliedAt: now,
     stage: DEFAULT_STAGE,
     stageStatus: DEFAULT_STAGE_STATUS,
+    resumeUrl: resumeUrl ?? null,
     updatedAt: now,
   };
   applications.push(application);
@@ -321,6 +322,16 @@ export function applyForJob(jobId: string, applicantId: string): Application | n
 
 export function getApplicationsByApplicantId(applicantId: string): Application[] {
   return applications.filter(a => a.applicantId === applicantId).map(normalizeApplication);
+}
+
+export function getApplicationsWithApplicantsByJobId(jobId: string): Array<Application & { applicant: Applicant }> {
+  return getApplicationsByJobId(jobId)
+    .map(app => {
+      const applicant = getApplicantById(app.applicantId);
+      if (!applicant) return null;
+      return { ...app, applicant };
+    })
+    .filter((a): a is Application & { applicant: Applicant } => a != null);
 }
 
 export function getAllApplications(): Application[] {
